@@ -1,95 +1,329 @@
 ---
-import GithubIcon from "../assets/svg/github.astro";
-import TwitterIcon from "../assets/svg/twitter.astro";
-import Articles from "../components/Home/Articles.astro";
-import Projects from "../components/Home/Projects.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { getProfileData } from "../services/contentful";
+import {
+	getAllArticles,
+	getProfileData,
+	getProjectsData,
+} from "../services/contentful";
+import "../styles/home.css";
 
 const { fields: profileData } = await getProfileData();
+const projects = await getProjectsData();
+const articles = await getAllArticles();
+
+const normalizeTitle = (title: string) => title.trim().toLowerCase();
+const findProject = (...titles: string[]) => {
+	const normalizedTitles = titles.map(normalizeTitle);
+	return projects.find((project) =>
+		normalizedTitles.includes(normalizeTitle(project.fields.title)),
+	);
+};
+const getProjectHref = (
+	project: (typeof projects)[number] | undefined,
+): string | undefined =>
+	project?.fields.deploymentURL ??
+	project?.fields.packageURL ??
+	project?.fields.githubURL ??
+	project?.fields.blogURL;
+
+const promptAtlas = findProject("Prompt Atlas", "Prompting Guide");
+const billiards = findProject("Billiards");
+const elegantUi = findProject("ElegantUI");
+const paused = findProject("Paused");
+const unikId = findProject("Unik Id");
+
+const findArticle = (slug: string) =>
+	articles.find((article) => article.fields.slug === slug);
+const featuredArticle =
+	findArticle("the-complete-guide-to-google-oauth-signin-in-react-native") ??
+	articles[0];
+const preferredSupportingArticles = [
+	findArticle("how-to-migrate-a-create-react-app-project-to-vite"),
+	findArticle("monorepos-and-npm-packages"),
+	findArticle(
+		"i-created-a-quiz-app-using-svelte-and-now-i-cannot-go-back-to-any-other-framework",
+	),
+].filter((article): article is NonNullable<typeof article> => Boolean(article));
+const supportingArticles = [...preferredSupportingArticles, ...articles]
+	.filter(
+		(article, index, allArticles) =>
+			article.fields.slug !== featuredArticle?.fields.slug &&
+			allArticles.findIndex(
+				(candidate) => candidate.fields.slug === article.fields.slug,
+			) === index,
+	)
+	.slice(0, 3);
+const articleDisplayTitles = new Map([
+	[
+		"i-created-a-quiz-app-using-svelte-and-now-i-cannot-go-back-to-any-other-framework",
+		"Building a quiz app in Svelte",
+	],
+	[
+		"searchable-movies-app-using-react-hooks",
+		"Building a searchable movie app with React hooks",
+	],
+]);
+const getArticleTitle = (article: (typeof articles)[number]) =>
+	articleDisplayTitles.get(article.fields.slug) ?? article.fields.title;
+const billiardsArticles = [
+	findArticle(
+		"creating-a-rudimentary-pool-table-game-using-react-three-js-and-react-three-fiber-part-1",
+	),
+	findArticle(
+		"creating-a-rudimentary-pool-table-game-using-react-three-js-and-react-three-fiber-part-2",
+	),
+].filter((article): article is NonNullable<typeof article> => Boolean(article));
 ---
 
 <BaseLayout title='Home'>
-  <section class='reveal mt-4 rounded-3xl border border-white/10 bg-slate-900/60 p-4 sm:p-6 md:p-8'>
-    <div class='flex flex-col gap-4 md:flex-row md:items-start'>
-      <div class='flex-1'>
-        <p class='text-xs font-semibold uppercase tracking-[0.24em] text-orange-300'>
-          Full-Stack Engineer
-        </p>
-        <h1 class='mt-2 text-[2rem] font-semibold leading-tight text-slate-100 sm:text-4xl md:text-6xl'>
-          Manan Joshi
-        </h1>
-        <p class='mt-3 max-w-2xl text-sm text-slate-200 md:text-base'>
-          {profileData.titleAndCompany}
-        </p>
-        <p class='mt-3 hidden max-w-2xl text-sm leading-relaxed text-slate-300 md:block md:text-base'>
-          {profileData.bio}
-        </p>
-        <div class='mt-3 md:hidden'>
-          <p class='line-clamp-3 text-sm leading-relaxed text-slate-300'>{profileData.bio}</p>
-          <details class='group mt-2'>
-            <summary class='cursor-pointer text-xs font-medium text-orange-300'>Read more</summary>
-            <p class='mt-2 text-sm leading-relaxed text-slate-300'>{profileData.bio}</p>
-          </details>
-        </div>
-
-        <div class='mt-5 flex flex-wrap items-center gap-2'>
-          <a
-            href='/projects'
-            class='rounded-full bg-orange-500 px-4 py-2 text-sm font-medium text-slate-950 transition hover:bg-orange-400'
-          >
-            Explore projects
-          </a>
-          <a
-            href='/resume.pdf'
-            class='rounded-full border border-white/20 px-4 py-2 text-sm font-medium text-slate-100 transition hover:border-orange-300/50 hover:text-orange-200'
-          >
-            Resume
-          </a>
-        </div>
-
-        <div class='mt-5 flex items-center space-x-3 text-slate-300'>
-          {
-            [
-              { Icon: TwitterIcon, link: 'https://twitter.com/manan__joshi' },
-              { Icon: GithubIcon, link: 'https://github.com/manan30' }
-            ].map(({ Icon, link }) => (
-              <a class='h-4 w-4 transition hover:text-orange-300' href={link}>
-                <Icon height={16} width={16} />
-              </a>
-            ))
-          }
-        </div>
+  <section class='home-opening site-shell' aria-labelledby='home-title'>
+    <div class='home-opening__copy'>
+      <p class='home-label'><strong>Currently</strong> · {profileData.titleAndCompany}</p>
+      <h1 id='home-title'>I build web products, frontend systems, and developer tools.</h1>
+      <p class='home-lede'>
+        I’m Manan, a product-minded engineer working across interfaces, architecture, APIs, and applied AI. Here you’ll find selected projects and articles about web development.
+      </p>
+      <div class='home-links'>
+        <a href='#selected-work'>View selected projects <span aria-hidden='true'>↓</span></a>
+        <a href='https://github.com/manan30'>GitHub <span aria-hidden='true'>↗</span></a>
       </div>
+    </div>
 
+    <figure class='home-portrait'>
       <img
-        class='h-20 w-20 rounded-2xl border border-white/10 bg-slate-800 object-cover sm:h-24 sm:w-24 md:ml-auto md:h-28 md:w-28'
-        alt={profileData.picture.fields.title}
         src={profileData.picture.fields.file.url}
+        alt='Manan Joshi sitting outside a bakery'
+        width='560'
+        height='700'
       />
+      <figcaption>Manan in Atlanta, Georgia</figcaption>
+    </figure>
+  </section>
+
+  <div class='home-doorway'>
+    <nav class='home-doors site-shell' aria-label="Explore Manan's work">
+      <a href='#selected-work'>
+        <span>Selected work</span>
+        <strong>A few projects I have built and shipped.</strong>
+        <small>View selected projects ↓</small>
+      </a>
+      <a href='/projects'>
+        <span>Project archive</span>
+        <strong>Tools, packages, and browser experiments.</strong>
+        <small>View all projects →</small>
+      </a>
+      <a href='#writing'>
+        <span>Writing</span>
+        <strong>Articles about web development and lessons from projects.</strong>
+        <small>Browse articles ↓</small>
+      </a>
+    </nav>
+  </div>
+
+  <section class='home-work site-shell' id='selected-work' aria-labelledby='work-title'>
+    <header class='home-section-intro'>
+      <p class='home-label'>Selected work</p>
+      <div>
+        <h2 id='work-title'>Selected projects.</h2>
+        <p>Tools, browser experiments, and open-source libraries.</p>
+      </div>
+    </header>
+
+    {
+      promptAtlas ? (
+        <article class='home-feature'>
+          <a
+            class='home-feature__media home-project-media'
+            href={getProjectHref(promptAtlas)}
+            aria-label={`Open ${promptAtlas.fields.title}`}
+          >
+            <img
+              src='/project-media/prompt-atlas.jpg'
+              alt='Prompt Atlas home page, an interactive guide to getting better responses from AI tools'
+              width='1440'
+              height='900'
+            />
+          </a>
+          <div class='home-feature__caption'>
+            <div>
+              <p class='home-project-kind'>Interactive guide · Applied AI</p>
+              <h3>{promptAtlas.fields.title}</h3>
+            </div>
+            <div>
+              <p>{promptAtlas.fields.description}</p>
+              <div class='home-project-links'>
+                {promptAtlas.fields.deploymentURL ? (
+                  <a href={promptAtlas.fields.deploymentURL}>Visit project ↗</a>
+                ) : null}
+                {promptAtlas.fields.githubURL ? (
+                  <a href={promptAtlas.fields.githubURL}>View source ↗</a>
+                ) : null}
+              </div>
+            </div>
+          </div>
+        </article>
+      ) : null
+    }
+
+    {
+      billiards ? (
+        <article class='home-story'>
+          <div class='home-story__copy'>
+            <p class='home-project-kind'>Browser experiment · Three.js</p>
+            <h3>{billiards.fields.title}</h3>
+            <p class='home-story__description'>{billiards.fields.description}</p>
+            <div class='home-project-links'>
+              {billiards.fields.deploymentURL ? (
+                <a href={billiards.fields.deploymentURL}>Open simulation ↗</a>
+              ) : null}
+              {billiards.fields.githubURL ? (
+                <a href={billiards.fields.githubURL}>View source ↗</a>
+              ) : null}
+            </div>
+            {billiardsArticles.length > 0 ? (
+              <div class='home-build-notes'>
+                <span>Build notes</span>
+                {billiardsArticles.map((article, index) => (
+                  <a href={`/articles/${article.fields.slug}`}>
+                    {index === 0
+                      ? "Setting up the 3D scene"
+                      : "Making the objects interact"} →
+                  </a>
+                ))}
+              </div>
+            ) : null}
+          </div>
+          <a
+            class='home-story__media home-project-media'
+            href={getProjectHref(billiards)}
+            aria-label={`Open ${billiards.fields.title}`}
+          >
+            <img
+              src='/project-media/billiards.jpg'
+              alt='A browser-rendered pool table from the Billiards project'
+              width='1440'
+              height='900'
+              loading='lazy'
+            />
+          </a>
+        </article>
+      ) : null
+    }
+
+    <div class='home-work-pair'>
+      {
+        elegantUi ? (
+          <article class='home-library'>
+            <a
+              class='home-library__media home-project-media'
+              href={getProjectHref(elegantUi)}
+              aria-label={`Open ${elegantUi.fields.title} documentation`}
+            >
+              <img
+                src='/project-media/elegantui.png'
+                alt='ElegantUI component library documentation'
+                width='1280'
+                height='633'
+              />
+            </a>
+            <div class='home-library__copy'>
+              <p class='home-project-kind'>Open-source library</p>
+              <h3>{elegantUi.fields.title}</h3>
+              <p>{elegantUi.fields.description}</p>
+              <div class='home-project-links'>
+                {elegantUi.fields.deploymentURL ? (
+                  <a href={elegantUi.fields.deploymentURL}>Read the docs ↗</a>
+                ) : null}
+                {elegantUi.fields.githubURL ? (
+                  <a href={elegantUi.fields.githubURL}>View source ↗</a>
+                ) : null}
+              </div>
+            </div>
+          </article>
+        ) : null
+      }
+
+      {
+        paused || unikId ? (
+          <aside class='home-small-tools' aria-labelledby='small-tools-title'>
+            <p class='home-project-kind'>JavaScript packages</p>
+            <h3 id='small-tools-title'>Small utilities</h3>
+            <p>Two focused packages with minimal APIs.</p>
+            <ul>
+              {[paused, unikId].filter(Boolean).map((project) => (
+                <li>
+                  <a href={getProjectHref(project)}>
+                    <span>
+                      <strong>{project?.fields.title}</strong>
+                      <small>{project?.fields.description}</small>
+                    </span>
+                    <span aria-hidden='true'>↗</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <a class='home-text-link' href='/projects'>
+              See the full project archive <span aria-hidden='true'>→</span>
+            </a>
+          </aside>
+        ) : null
+      }
     </div>
   </section>
 
-  <section class='reveal mt-5 grid gap-2.5 text-sm text-slate-300 md:grid-cols-3'>
-    <div class='rounded-2xl border border-white/10 bg-slate-900/50 p-3.5'>
-      <p class='text-xs uppercase tracking-[0.2em] text-slate-400'>Focus</p>
-      <p class='mt-1.5 font-medium text-slate-100'>Product Engineering</p>
-    </div>
-    <div class='rounded-2xl border border-white/10 bg-slate-900/50 p-3.5'>
-      <p class='text-xs uppercase tracking-[0.2em] text-slate-400'>Strengths</p>
-      <p class='mt-1.5 font-medium text-slate-100'>Frontend systems, APIs, AI workflows</p>
-    </div>
-    <div class='rounded-2xl border border-white/10 bg-slate-900/50 p-3.5'>
-      <p class='text-xs uppercase tracking-[0.2em] text-slate-400'>Current</p>
-      <p class='mt-1.5 font-medium text-slate-100'>Shipping production-grade user experiences</p>
-    </div>
-  </section>
+  {
+    featuredArticle ? (
+      <section class='home-writing' id='writing' aria-labelledby='writing-title'>
+        <div class='site-shell'>
+          <header class='home-writing__intro'>
+            <p>Writing</p>
+            <h2 id='writing-title'>Web development notes and guides.</h2>
+            <a href='/articles'>All articles →</a>
+          </header>
 
-  <section class='reveal mt-8 md:mt-12'>
-    <Projects />
-  </section>
+          <div class='home-writing__grid'>
+            <article class='home-writing__feature'>
+              <p>{featuredArticle.fields.readTime} min read</p>
+              <h3>
+                <a href={`/articles/${featuredArticle.fields.slug}`}>
+                  {getArticleTitle(featuredArticle)}
+                </a>
+              </h3>
+              <a href={`/articles/${featuredArticle.fields.slug}`}>Read the guide →</a>
+            </article>
 
-  <section class='reveal mt-8 md:mt-12'>
-    <Articles />
-  </section>
+            <div class='home-writing__more'>
+              {supportingArticles.map((article) => (
+                <article>
+                  <p>{article.fields.readTime} min read</p>
+                  <h3>
+                    <a href={`/articles/${article.fields.slug}`}>
+                      {getArticleTitle(article)}
+                    </a>
+                  </h3>
+                </article>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+    ) : null
+  }
+
+  <aside class='home-about site-shell' id='about' aria-label='About Manan'>
+    <section>
+      <p class='home-label'>Today</p>
+      <h2>{profileData.titleAndCompany}</h2>
+      <p>I work on frontend systems for large user-facing platforms.</p>
+      <div class='home-project-links'>
+        <a href='/journey'>Career journey →</a>
+        <a href='/resume.pdf'>Resume ↗</a>
+      </div>
+    </section>
+    <section>
+      <p class='home-label'>Outside work</p>
+      <h2>I enjoy long drives, cricket, and space.</h2>
+      <p>I’m especially interested in space travel and whether we are alone in the universe.</p>
+    </section>
+  </aside>
 </BaseLayout>

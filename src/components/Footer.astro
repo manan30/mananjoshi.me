@@ -1,14 +1,16 @@
 ---
-import Socials from "./Socials.astro";
+const year = new Intl.DateTimeFormat("en-US", { year: "numeric" }).format(
+	Date.now(),
+);
 ---
 
-<footer class='mt-12 flex w-full flex-col items-center border-t border-white/10 py-6 text-slate-400 md:flex-row'>
-  <span class='mb-3 text-sm md:mb-0'>
-    <a href='https://mananjoshi.me' class='text-slate-200 hover:text-orange-300'>Manan Joshi</a
-    > &#169;{' '}
-    {new Intl.DateTimeFormat('en-US', { year: 'numeric' }).format(Date.now())}
-  </span>
-  <div class='md:ml-auto'>
-    <Socials />
+<footer class='mt-24 border-t border-line/20 sm:mt-28'>
+  <div class='site-shell flex min-h-[8.25rem] flex-col justify-center gap-6 py-8 sm:flex-row sm:items-center sm:py-0'>
+    <p class='text-sm text-muted'>© {year} Manan Joshi · Selected projects and writing.</p>
+    <div class='flex flex-wrap gap-5 text-sm sm:ml-auto'>
+      <a class='text-body hover:text-accent-link' href='mailto:mananjoshi1995@gmail.com'>Email</a>
+      <a class='text-body hover:text-accent-link' href='https://www.linkedin.com/in/mananjoshi1741/' rel='me noreferrer'>LinkedIn</a>
+      <a class='text-body hover:text-accent-link' href='https://github.com/manan30' rel='me noreferrer'>GitHub</a>
+    </div>
   </div>
 </footer>

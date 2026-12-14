@@ -1,8 +1,4 @@
 ---
-import BlogIcon from "../assets/svg/blog.astro";
-import GithubIcon from "../assets/svg/github.astro";
-import LinkIcon from "../assets/svg/link.astro";
-import NPMIcon from "../assets/svg/npm.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { getProjectsData } from "../services/contentful";
 import { getGithubMetaByRepoUrl } from "../services/github/githubMeta";
@@ -15,76 +11,67 @@ const projectsWithMeta = await Promise.all(
 	})),
 );
 
-const visibleProjects = projectsWithMeta.filter(({ project, githubMeta }) => {
-	if (!project.fields.githubURL) {
-		return true;
-	}
+const normalizeTitle = (title: string) => title.trim().toLowerCase();
 
-	if (
-		project.fields.deploymentURL ||
-		project.fields.packageURL ||
-		project.fields.blogURL
-	) {
-		return true;
-	}
-
-	if (!githubMeta) {
-		return true;
-	}
-
-	return githubMeta.stars > 0;
-});
-
-const topProjects = visibleProjects.slice(0, 3);
-const remainingProjects = visibleProjects.slice(3);
-
-const iconMappings = {
-	githubURL: GithubIcon,
-	blogURL: BlogIcon,
-	deploymentURL: LinkIcon,
-	packageURL: NPMIcon,
-};
-
-const getLinks = (links: { [key in keyof typeof iconMappings]?: string }) => {
-	return Object.entries(links)
-		.map(([key, value]) => {
-			if (value)
-				return {
-					Icon: iconMappings[key as keyof typeof iconMappings],
-					label: key,
-					link: value,
-				};
-		})
-		.filter(Boolean) as {
-		Icon: (props: Record<string, unknown>) => unknown;
-		label: string;
-		link: string;
-	}[];
-};
-
-const formatRank = (rank: number) => `#${String(rank).padStart(2, "0")}`;
-
-const categoryByTitle = new Map<string, string>([
-	["adflare.ai", "AI Product"],
-	["pricingch.art", "SaaS Tool"],
-	["prompt atlas", "AI Tool"],
-	["prompting guide", "AI Tool"],
-	["billiards", "3D/WebGL"],
-	["svelte trivia", "Frontend App"],
-	["comed hourly pricing", "Automation"],
-	["elegantui", "UI Library"],
-	["paused", "NPM Package"],
-	["unik id", "NPM Package"],
-	["personal blog", "Publishing"],
+const mediaByTitle = new Map([
+	[
+		"prompt atlas",
+		{
+			src: "/project-media/prompt-atlas.jpg",
+			alt: "Prompt Atlas interface showing its practical guide to writing better AI prompts",
+		},
+	],
+	[
+		"prompting guide",
+		{
+			src: "/project-media/prompt-atlas.jpg",
+			alt: "Prompt Atlas interface showing its practical guide to writing better AI prompts",
+		},
+	],
+	[
+		"billiards",
+		{
+			src: "/project-media/billiards.jpg",
+			alt: "Browser-based 3D billiards simulation with a playable pool table",
+		},
+	],
+	[
+		"svelte trivia",
+		{
+			src: "/project-media/svelte-trivia.jpg",
+			alt: "Svelte Trivia quiz interface with a question and answer choices",
+		},
+	],
 ]);
 
-const getCategory = (title: string, isPackage?: boolean) => {
-	if (isPackage) {
-		return "NPM Package";
-	}
+const categoryByTitle = new Map<string, string>([
+	["adflare.ai", "AI product"],
+	["pricingch.art", "SaaS tool"],
+	["prompt atlas", "AI education"],
+	["prompting guide", "AI education"],
+	["billiards", "Three.js experiment"],
+	["svelte trivia", "Svelte application"],
+	["comed hourly pricing", "Data utility"],
+	["elegantui", "React library"],
+	["paused", "NPM package"],
+	["unik id", "NPM package"],
+	["personal blog", "Publishing platform"],
+]);
 
-	return categoryByTitle.get(title.trim().toLowerCase()) ?? "Project";
-};
+const sunsettedTitles = new Set(["adflare.ai", "pricingch.art"]);
+
+const entries = projectsWithMeta.map((entry) => ({
+	...entry,
+	normalizedTitle: normalizeTitle(entry.project.fields.title),
+	media: mediaByTitle.get(normalizeTitle(entry.project.fields.title)),
+}));
+const showcaseProjects = entries.filter((entry) => entry.media);
+const indexProjects = entries.filter((entry) => !entry.media);
+
+const getCategory = (title: string, isPackage?: boolean) =>
+	isPackage
+		? "NPM package"
+		: categoryByTitle.get(normalizeTitle(title)) ?? "Project";
 
 const getPrimaryAction = (project: {
 	deploymentURL?: string;
@@ -92,274 +79,148 @@ const getPrimaryAction = (project: {
 	githubURL?: string;
 	blogURL?: string;
 }) => {
-	if (project.deploymentURL) {
-		return { label: "Live demo", href: project.deploymentURL };
-	}
-
-	if (project.packageURL) {
+	if (project.deploymentURL)
+		return { label: "Open live project", href: project.deploymentURL };
+	if (project.packageURL)
 		return { label: "View package", href: project.packageURL };
-	}
-
-	if (project.githubURL) {
-		return { label: "View repo", href: project.githubURL };
-	}
-
-	if (project.blogURL) {
-		return { label: "Read write-up", href: project.blogURL };
-	}
-
+	if (project.githubURL)
+		return { label: "View source", href: project.githubURL };
+	if (project.blogURL) return { label: "Read write-up", href: project.blogURL };
 	return null;
 };
+
+const getLinks = (project: {
+	deploymentURL?: string;
+	packageURL?: string;
+	githubURL?: string;
+	blogURL?: string;
+}) =>
+	[
+		{ label: "Live", href: project.deploymentURL },
+		{ label: "Source", href: project.githubURL },
+		{ label: "Package", href: project.packageURL },
+		{ label: "Write-up", href: project.blogURL },
+	].filter((link): link is { label: string; href: string } =>
+		Boolean(link.href),
+	);
 ---
 
 <BaseLayout title='Projects'>
-  <section class='reveal mt-6 border-b border-white/10 pb-5'>
-    <p class='text-xs font-semibold uppercase tracking-[0.24em] text-orange-300'>
-      Work
-    </p>
-    <h1 class='mt-2 text-[2rem] font-semibold tracking-tight text-slate-100 sm:text-4xl md:text-6xl'>
-      Projects
-    </h1>
-  </section>
+  <div class='site-shell'>
+    <header class='route-header grid gap-8 lg:grid-cols-12 lg:items-end'>
+      <div class='lg:col-span-8'>
+        <p class='signal-label'>Projects</p>
+        <h1 class='route-title'>Projects and open-source work.</h1>
+      </div>
+      <p class='section-intro lg:col-span-4 lg:pb-1'>
+        Tools, experiments, packages, and products. Links to live demos, source code, and package pages are included when available.
+      </p>
+    </header>
 
-  {
-    topProjects[0] ? (
-      <section class='reveal mt-6'>
-        {(() => {
-          const project = topProjects[0].project.fields;
-          const githubMeta = topProjects[0].githubMeta;
-          const links = getLinks({
-            githubURL: project.githubURL,
-            blogURL: project.blogURL,
-            deploymentURL: project.deploymentURL,
-            packageURL: project.packageURL,
-          });
-          const primaryAction = getPrimaryAction(project);
+    <section aria-labelledby='project-observations' class='pt-8 sm:pt-12'>
+      <div class='flex items-end justify-between gap-6 border-b border-line/15 pb-5'>
+        <h2 id='project-observations' class='section-heading'>Selected projects</h2>
+        <span class='text-xs text-muted'>{showcaseProjects.length} featured projects</span>
+      </div>
 
-          return (
-            <article class='relative overflow-hidden rounded-3xl border border-orange-300/20 bg-gradient-to-br from-slate-900 to-slate-800 p-4 sm:p-6 md:p-8'>
-              <div class='absolute -right-12 -top-12 h-36 w-36 rounded-full bg-orange-500/20 blur-3xl'></div>
-              <div class='relative flex h-full flex-col'>
-                <div class='flex flex-col items-start gap-3 sm:flex-row sm:justify-between'>
-                  <div>
-                    <p class='text-xs font-semibold uppercase tracking-[0.2em] text-orange-300'>
-                      {formatRank(1)}
-                    </p>
-                    <h2 class='mt-1.5 text-[1.6rem] font-semibold leading-tight text-slate-100 sm:text-3xl'>{project.title}</h2>
-                  </div>
-                  <span class='rounded-full border border-orange-300/40 bg-orange-500/10 px-2 py-1 text-[0.62rem] font-semibold uppercase tracking-wide text-orange-200'>
-                    {getCategory(project.title, project.isPackage)}
-                  </span>
-                </div>
+      <div>
+        {
+          showcaseProjects.map((entry, index) => {
+            const project = entry.project.fields;
+            const action = getPrimaryAction(project);
+            const imageOrder = index % 2 === 0 ? "lg:order-1" : "lg:order-2";
+            const copyOrder = index % 2 === 0 ? "lg:order-2" : "lg:order-1";
 
-                <p class='mt-3 max-w-3xl flex-1 text-sm leading-relaxed text-slate-200 sm:text-base'>
-                  {project.description}
-                </p>
+            return (
+              <article class='grid gap-7 border-b border-line/15 py-9 lg:grid-cols-12 lg:items-center lg:gap-12 lg:py-14'>
+                <a
+                  class={`project-frame group block aspect-[16/10] lg:col-span-7 ${imageOrder}`}
+                  href={action?.href ?? "/projects"}
+                  aria-label={`Open ${project.title}`}
+                >
+                  <img
+                    class='h-full w-full object-cover transition duration-500 group-hover:scale-[1.015]'
+                    src={entry.media?.src}
+                    alt={entry.media?.alt}
+                    width='1440'
+                    height='900'
+                    loading={index === 0 ? "eager" : "lazy"}
+                  />
+                </a>
 
-                <details class='group mt-3'>
-                  <summary class='cursor-pointer text-xs font-medium text-slate-400 transition hover:text-orange-300'>
-                    More details
-                  </summary>
-                  <div class='mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400'>
+                <div class={`lg:col-span-5 ${copyOrder}`}>
+                  <div class='flex items-center justify-between gap-5 text-xs text-muted'>
                     <span>{getCategory(project.title, project.isPackage)}</span>
-                    {githubMeta ? <span>{githubMeta.stars} stars</span> : null}
-                    {githubMeta?.language ? <span>{githubMeta.language}</span> : null}
-                    {githubMeta ? (
-                      <span>
-                        Updated {
-                          Intl.DateTimeFormat("en-US", {
-                            month: "short",
-                            year: "numeric",
-                          }).format(new Date(githubMeta.updatedAt))
-                        }
-                      </span>
-                    ) : null}
+                    <span>Featured project</span>
                   </div>
-                </details>
+                  <h2 class='mt-5 text-4xl font-bold leading-none tracking-[-0.035em] text-ink sm:text-5xl'>{project.title}</h2>
+                  <p class='mt-5 text-sm leading-relaxed text-body sm:text-base'>{project.description}</p>
 
-                <div class='mt-4 flex items-center justify-between border-t border-white/10 pt-3'>
-                  {primaryAction ? (
-                    <a
-                      href={primaryAction.href}
-                      class='text-sm font-medium text-orange-200 transition hover:text-orange-100'
-                    >
-                      {primaryAction.label}
+                  {entry.githubMeta ? (
+                    <div class='mt-5 flex flex-wrap gap-x-4 gap-y-2 border-t border-line/15 pt-4 text-xs text-muted'>
+                      {entry.githubMeta.language ? <span>{entry.githubMeta.language}</span> : null}
+                      {entry.githubMeta.stars > 0 ? <span>{entry.githubMeta.stars} GitHub stars</span> : null}
+                      <span>Updated {Intl.DateTimeFormat("en-US", { month: "short", year: "numeric" }).format(new Date(entry.githubMeta.updatedAt))}</span>
+                    </div>
+                  ) : null}
+
+                  {action ? (
+                    <a class='button-primary mt-7' href={action.href}>
+                      {action.label} <span aria-hidden='true'>↗</span>
                     </a>
-                  ) : <span />}
-
-                  <div class='flex items-center space-x-2'>
-                    {links.map(({ Icon, link, label }) => (
-                      <a
-                        class='h-4 w-4 rounded-sm text-slate-100 transition hover:text-orange-400'
-                        href={link}
-                        aria-label={label}
-                      >
-                        <Icon />
-                      </a>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </article>
-          );
-        })()}
-      </section>
-    ) : null
-  }
-
-  <section class='reveal mt-4 grid gap-3 md:grid-cols-1 lg:grid-cols-2'>
-    {
-      topProjects.slice(1).map(({ project: { fields: project }, githubMeta }, index) => {
-        const links = getLinks({
-          githubURL: project.githubURL,
-          blogURL: project.blogURL,
-          deploymentURL: project.deploymentURL,
-          packageURL: project.packageURL,
-        });
-        const primaryAction = getPrimaryAction(project);
-
-        return (
-          <article class='relative overflow-hidden rounded-3xl border border-orange-300/20 bg-gradient-to-br from-slate-900 to-slate-800 p-4 sm:p-6 md:p-7'>
-            <div class='absolute -right-8 -top-8 h-28 w-28 rounded-full bg-orange-500/20 blur-2xl'></div>
-            <div class='relative flex h-full flex-col'>
-              <div class='flex flex-col items-start gap-3 sm:flex-row sm:justify-between'>
-                <div>
-                  <p class='text-xs font-semibold uppercase tracking-[0.2em] text-orange-300'>
-                    {formatRank(index + 2)}
-                  </p>
-                  <h2 class='mt-1.5 text-xl font-semibold leading-tight text-slate-100 sm:text-2xl'>{project.title}</h2>
-                </div>
-                <span class='rounded-full border border-orange-300/40 bg-orange-500/10 px-2 py-1 text-[0.62rem] font-semibold uppercase tracking-wide text-orange-200'>
-                  {getCategory(project.title, project.isPackage)}
-                </span>
-              </div>
-
-              <p class='mt-3 flex-1 text-sm leading-relaxed text-slate-200'>{project.description}</p>
-
-              <details class='group mt-3'>
-                <summary class='cursor-pointer text-xs font-medium text-slate-400 transition hover:text-orange-300'>
-                  More details
-                </summary>
-                <div class='mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400'>
-                  <span>{getCategory(project.title, project.isPackage)}</span>
-                  {githubMeta ? <span>{githubMeta.stars} stars</span> : null}
-                  {githubMeta?.language ? <span>{githubMeta.language}</span> : null}
-                  {githubMeta ? (
-                    <span>
-                      Updated {
-                        Intl.DateTimeFormat("en-US", {
-                          month: "short",
-                          year: "numeric",
-                        }).format(new Date(githubMeta.updatedAt))
-                      }
-                    </span>
                   ) : null}
                 </div>
-              </details>
+              </article>
+            );
+          })
+        }
+      </div>
+    </section>
 
-              <div class='mt-4 flex items-center justify-between border-t border-white/10 pt-3'>
-                {primaryAction ? (
-                  <a
-                    href={primaryAction.href}
-                    class='text-sm font-medium text-orange-200 transition hover:text-orange-100'
-                  >
-                    {primaryAction.label}
-                  </a>
-                ) : <span />}
+    <section class='pt-16 sm:pt-24' aria-labelledby='project-index'>
+      <div class='grid gap-5 border-b border-line/15 pb-5 sm:grid-cols-12 sm:items-end'>
+        <h2 id='project-index' class='section-heading sm:col-span-7'>Project index</h2>
+        <p class='text-sm leading-relaxed text-muted sm:col-span-5 sm:text-right'>
+          Utilities, packages, archived products, and publishing projects.
+        </p>
+      </div>
 
-                <div class='flex items-center space-x-2'>
-                  {links.map(({ Icon, link, label }) => (
-                    <a
-                      class='h-4 w-4 rounded-sm text-slate-100 transition hover:text-orange-400'
-                      href={link}
-                      aria-label={label}
-                    >
-                      <Icon />
-                    </a>
-                  ))}
+      <ol>
+        {
+          indexProjects.map((entry, index) => {
+            const project = entry.project.fields;
+            const links = getLinks(project);
+            const isSunsetted = sunsettedTitles.has(entry.normalizedTitle);
+
+            return (
+              <li class='grid gap-4 border-b border-line/15 py-6 sm:grid-cols-[3rem,1fr] lg:grid-cols-[3rem,minmax(0,1fr),minmax(11rem,auto)] lg:items-start lg:gap-7 lg:py-8'>
+                <span class='text-xs tabular-nums text-muted'>{String(index + showcaseProjects.length + 1).padStart(2, "0")}</span>
+                <div>
+                  <div class='flex flex-wrap items-center gap-x-3 gap-y-2'>
+                    <h3 class='text-2xl font-bold leading-none tracking-[-0.025em] text-ink'>{project.title}</h3>
+                    {isSunsetted ? (
+                      <span class='border border-line/20 px-2 py-1 text-[0.62rem] uppercase tracking-[0.12em] text-muted'>Sunsetted</span>
+                    ) : null}
+                  </div>
+                  <p class='mt-3 max-w-3xl text-sm leading-relaxed text-body'>{project.description}</p>
+                  <div class='mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted'>
+                    <span>{getCategory(project.title, project.isPackage)}</span>
+                    {entry.githubMeta?.language ? <span>{entry.githubMeta.language}</span> : null}
+                    {entry.githubMeta && entry.githubMeta.stars > 0 ? <span>{entry.githubMeta.stars} GitHub stars</span> : null}
+                  </div>
                 </div>
-              </div>
-            </div>
-          </article>
-        );
-      })
-    }
-  </section>
-
-  <section class='reveal mt-7'>
-    <ol class='divide-y divide-white/10'>
-    {
-      remainingProjects.map(({ project: { fields: project }, githubMeta }, index) => {
-        const links = getLinks({
-          githubURL: project.githubURL,
-          blogURL: project.blogURL,
-          deploymentURL: project.deploymentURL,
-          packageURL: project.packageURL,
-        });
-        const primaryAction = getPrimaryAction(project);
-
-        return (
-          <li class='py-4 sm:py-5'>
-            <div class='mb-2.5 flex flex-col items-start gap-2.5 sm:flex-row sm:justify-between'>
-              <div>
-                <p class='text-xs font-semibold uppercase tracking-[0.2em] text-orange-300'>
-                  {formatRank(index + 4)}
-                </p>
-                <h2 class='mt-1 text-lg font-semibold text-slate-100 sm:text-xl md:text-2xl'>{project.title}</h2>
-              </div>
-              <span class='rounded-full border border-orange-300/40 bg-orange-500/10 px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-wide text-orange-200'>
-                {getCategory(project.title, project.isPackage)}
-              </span>
-            </div>
-
-            <p class='max-w-3xl text-sm text-slate-300'>{project.description}</p>
-
-            <details class='group mt-2.5'>
-              <summary class='cursor-pointer text-xs font-medium text-slate-400 transition hover:text-orange-300'>
-                More details
-              </summary>
-              <div class='mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400'>
-                <span>{getCategory(project.title, project.isPackage)}</span>
-                {githubMeta ? <span>{githubMeta.stars} stars</span> : null}
-                {githubMeta?.language ? <span>{githubMeta.language}</span> : null}
-                {githubMeta ? (
-                  <span>
-                    Updated {
-                      Intl.DateTimeFormat("en-US", {
-                        month: "short",
-                        year: "numeric",
-                      }).format(new Date(githubMeta.updatedAt))
-                    }
-                  </span>
-                ) : null}
-              </div>
-            </details>
-
-            <div class='mt-4 flex w-full items-center justify-between'>
-              {primaryAction ? (
-                <a
-                  href={primaryAction.href}
-                  class='text-xs font-medium text-orange-200 transition hover:text-orange-100'
-                >
-                  {primaryAction.label}
-                </a>
-              ) : <span />}
-              <div class='flex items-center space-x-2'>
-                {links.map(({ Icon, link, label }) => (
-                  <a
-                    class='h-4 w-4 rounded-sm text-slate-100 transition hover:text-orange-400'
-                    href={link}
-                    aria-label={label}
-                  >
-                    <Icon />
-                  </a>
-                ))}
-              </div>
-            </div>
-          </li>
-        );
-      })
-    }
-    </ol>
-  </section>
+                <div class='flex flex-wrap gap-x-4 gap-y-2 sm:col-start-2 lg:col-start-3 lg:justify-end'>
+                  {links.length > 0 ? links.map((link) => (
+                    <a class='text-sm font-semibold text-accent-link transition hover:text-accent-link-hover' href={link.href}>
+                      {link.label} ↗
+                    </a>
+                  )) : <span class='text-xs text-muted'>Archive record</span>}
+                </div>
+              </li>
+            );
+          })
+        }
+      </ol>
+    </section>
+  </div>
 </BaseLayout>

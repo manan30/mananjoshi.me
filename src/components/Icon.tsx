@@ -19,12 +19,12 @@ export function Icon({ icon, className }: IconProps) {
 		case "work":
 			return (
 				<BriefcaseBusiness
-					className={cn("h-[0.85rem] w-[0.85rem] stroke-white", className)}
+					className={cn("h-[0.85rem] w-[0.85rem] stroke-on-accent", className)}
 				/>
 			);
 		case "education":
 			return (
-				<GraduationCap className={cn("h-4 w-4 stroke-white", className)} />
+				<GraduationCap className={cn("h-4 w-4 stroke-on-accent", className)} />
 			);
 		default:
 			throw new Error(`Invalid icon type: ${icon}`);

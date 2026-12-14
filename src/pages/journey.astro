@@ -1,75 +1,69 @@
 ---
 import { documentToHtmlString } from "@contentful/rich-text-html-renderer";
-import BaseLayout from "../layouts/BaseLayout.astro";
-
 import type { IconType } from "../components/Icon";
 import { Icon } from "../components/Icon";
+import BaseLayout from "../layouts/BaseLayout.astro";
 import { getJourneyData } from "../services/contentful/journeyData";
 
 const journeyData = await getJourneyData();
+
+const formatMonth = (date: string) =>
+	Intl.DateTimeFormat("en-US", {
+		month: "short",
+		year: "numeric",
+	}).format(new Date(date));
 ---
 
-<BaseLayout title='Work'>
-  <section class='reveal mt-8'>
-    <p class='text-xs font-semibold uppercase tracking-[0.24em] text-orange-300'>
-      Career
-    </p>
-    <h1 class='mt-2 text-[2rem] font-semibold text-slate-100 sm:text-4xl md:text-6xl'>Journey</h1>
-  </section>
+<BaseLayout title='Journey'>
+  <div class='site-shell'>
+    <header class='route-header grid gap-8 lg:grid-cols-12 lg:items-end'>
+      <div class='lg:col-span-8'>
+        <p class='signal-label'>Journey</p>
+        <h1 class='route-title'>Work and education.</h1>
+      </div>
+      <p class='section-intro lg:col-span-4 lg:pb-1'>
+        A chronological record of engineering roles, research, teaching, internships, and education.
+      </p>
+    </header>
 
-  <ol class='reveal relative mt-8 border-l border-white/15 pl-2'>
-    {
-      journeyData.map((journey) => (
-        <li class='mb-8 ml-6'>
-          <span class='absolute -left-[11px] flex h-5 w-5 items-center justify-center rounded-full bg-orange-500 ring-4 ring-slate-950'>
-            <Icon icon={journey.type[0].toLowerCase() as IconType}/>
-          </span>
-          <div class='flex flex-col space-y-2'>
-            <h3 class='flex items-center text-lg font-semibold text-slate-100'>
-              {journey.title} @ {journey.company}
-            </h3>
-            <p class='mb-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-normal leading-none text-slate-400'>
-              <span>
-                {Intl.DateTimeFormat('en-US', {
-                  month: 'short',
-                  year: '2-digit'
-                })
-                  .formatToParts(new Date(journey.startDate))
-                  .map((p) => {
-                    if (p.type === 'literal') {
-                      return " '";
-                    }
-                    return p.value;
-                  })
-                  .join('')}{' '}
-                -{' '}
-                {journey.endDate
-                  ? Intl.DateTimeFormat('en-US', {
-                      month: 'short',
-                      year: '2-digit'
-                    })
-                      .formatToParts(new Date(journey.endDate))
-                      .map((p) => {
-                        if (p.type === 'literal') {
-                          return " '";
-                        }
-                        return p.value;
-                      })
-                      .join('')
-                  : 'Present'}
-              </span>
-              <svg height='8' width='8' class='fill-current text-slate-500'>
-                <circle cx='4' cy='4' r='2' />
-              </svg>
-              <span>{journey.location}</span>
-            </p>
-          </div>
-          <span
-            class='prose prose-sm prose-li:p-0 prose-ul:pl-0 prose-li:list-none font-normal text-slate-200 prose-a:text-orange-200 prose-strong:text-slate-100'
-            set:html={documentToHtmlString(journey.duties)}
-          />
-        </li>
-      ))
-    }
-  </ol>
+    <ol class='mt-4'>
+      {
+        journeyData.map((journey, index) => {
+          const type = journey.type[0].toLowerCase() as IconType;
+
+          return (
+            <li class='grid gap-5 border-b border-line/15 py-8 sm:grid-cols-[9rem,minmax(0,1fr)] sm:gap-8 sm:py-10 lg:grid-cols-12 lg:gap-8 lg:py-12'>
+              <div class='flex items-start justify-between gap-5 sm:block lg:col-span-2'>
+                <p class='text-xs tabular-nums text-muted'>{String(index + 1).padStart(2, "0")}</p>
+                <p class='text-right text-xs leading-relaxed text-muted sm:mt-4 sm:text-left'>
+                  <time datetime={journey.startDate}>{formatMonth(journey.startDate)}</time>
+                  <span class='mx-1 sm:mx-0 sm:block'>—</span>
+                  {journey.endDate ? <time datetime={journey.endDate}>{formatMonth(journey.endDate)}</time> : <span class='text-accent-label'>Present</span>}
+                </p>
+              </div>
+
+              <div class='lg:col-span-1'>
+                <span class='grid h-9 w-9 place-items-center rounded-[3px] bg-accent text-on-accent'>
+                  <Icon icon={type} className='h-4 w-4' />
+                </span>
+              </div>
+
+              <article class='lg:col-span-8'>
+                <p class='text-xs uppercase tracking-[0.13em] text-muted'>{type === "work" ? "Work" : "Education"} · {journey.location}</p>
+                <h2 class='mt-3 text-2xl font-bold leading-tight tracking-[-0.025em] text-ink sm:text-3xl'>
+                  {journey.title}
+                </h2>
+                <p class='mt-1 text-base font-medium text-accent-link'>{journey.company}</p>
+                <div
+                  class='prose prose-theme prose-sm mt-5 max-w-3xl text-body prose-li:my-1 prose-li:pl-1 prose-ul:my-3 prose-ul:pl-5 prose-a:text-accent-link prose-strong:text-ink sm:prose-base'
+                  set:html={documentToHtmlString(journey.duties)}
+                >
+                </div>
+              </article>
+            </li>
+          );
+        })
+      }
+    </ol>
+  </div>
 </BaseLayout>

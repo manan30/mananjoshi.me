@@ -1,0 +1,105 @@
+<button
+  type='button'
+  data-theme-toggle
+  class='inline-flex h-10 w-10 items-center justify-center border border-line/20 bg-transparent text-body transition hover:border-accent-label hover:text-accent-label'
+  aria-label='Switch to dark theme'
+  aria-pressed='false'
+  title='Switch to dark theme'
+>
+  <svg
+    class='theme-icon theme-icon--moon h-5 w-5'
+    viewBox='0 0 24 24'
+    fill='none'
+    stroke='currentColor'
+    stroke-width='1.8'
+    stroke-linecap='round'
+    stroke-linejoin='round'
+    aria-hidden='true'
+  >
+    <path d='M20.8 15.2A9 9 0 0 1 8.8 3.2 9 9 0 1 0 20.8 15.2Z'></path>
+  </svg>
+  <svg
+    class='theme-icon theme-icon--sun h-5 w-5'
+    viewBox='0 0 24 24'
+    fill='none'
+    stroke='currentColor'
+    stroke-width='1.8'
+    stroke-linecap='round'
+    stroke-linejoin='round'
+    aria-hidden='true'
+  >
+    <circle cx='12' cy='12' r='4'></circle>
+    <path d='M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42'></path>
+  </svg>
+</button>
+
+<style>
+  .theme-icon--sun {
+    display: none;
+  }
+
+  :global(html[data-theme="dark"]) .theme-icon--moon {
+    display: none;
+  }
+
+  :global(html[data-theme="dark"]) .theme-icon--sun {
+    display: block;
+  }
+</style>
+
+<script is:inline>
+  (() => {
+    const storageKey = 'mananjoshi-theme';
+    const root = document.documentElement;
+    const toggles = document.querySelectorAll('[data-theme-toggle]');
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+
+    const getStoredTheme = () => {
+      try {
+        const value = window.localStorage.getItem(storageKey);
+        return value === 'light' || value === 'dark' ? value : null;
+      } catch {
+        return null;
+      }
+    };
+
+    const setStoredTheme = (theme) => {
+      try {
+        window.localStorage.setItem(storageKey, theme);
+      } catch {
+        // The selected theme still applies for this page when storage is unavailable.
+      }
+    };
+
+    const applyTheme = (theme, persist = false) => {
+      root.dataset.theme = theme;
+      root.style.colorScheme = theme;
+
+      const nextTheme = theme === 'dark' ? 'light' : 'dark';
+      const label = `Switch to ${nextTheme} theme`;
+      document
+        .querySelector('meta[name="theme-color"]')
+        ?.setAttribute('content', theme === 'dark' ? '#161617' : '#f5f5f2');
+
+      toggles.forEach((toggle) => {
+        toggle.setAttribute('aria-label', label);
+        toggle.setAttribute('aria-pressed', String(theme === 'dark'));
+        toggle.setAttribute('title', label);
+      });
+
+      if (persist) setStoredTheme(theme);
+    };
+
+    applyTheme(root.dataset.theme === 'dark' ? 'dark' : 'light');
+
+    toggles.forEach((toggle) => {
+      toggle.addEventListener('click', () => {
+        applyTheme(root.dataset.theme === 'dark' ? 'light' : 'dark', true);
+      });
+    });
+
+    media.addEventListener?.('change', (event) => {
+      if (!getStoredTheme()) applyTheme(event.matches ? 'dark' : 'light');
+    });
+  })();
+</script>

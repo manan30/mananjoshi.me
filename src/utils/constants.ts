@@ -1,9 +1,9 @@
 export const links = (url: URL) => [
 	{ text: "Home", href: "/", highlighted: url.pathname === "/" },
 	{
-		text: "Journey",
-		href: "/journey",
-		highlighted: url.pathname.includes("/journey"),
+		text: "Projects",
+		href: "/projects",
+		highlighted: url.pathname.includes("/projects"),
 	},
 	{
 		text: "Articles",
@@ -11,9 +11,9 @@ export const links = (url: URL) => [
 		highlighted: url.pathname.includes("/articles"),
 	},
 	{
-		text: "Projects",
-		href: "/projects",
-		highlighted: url.pathname.includes("/projects"),
+		text: "Journey",
+		href: "/journey",
+		highlighted: url.pathname.includes("/journey"),
 	},
 	{
 		text: "Resume",

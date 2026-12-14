@@ -3,59 +3,261 @@
 @tailwind utilities;
 
 @layer base {
-  :root {
-    color-scheme: dark;
-  }
+	:root {
+		color-scheme: light;
+		--color-canvas: 245 245 242;
+		--color-surface: 255 255 255;
+		--color-surface-raised: 236 236 231;
+		--color-ink: 25 26 27;
+		--color-body: 54 56 58;
+		--color-body-strong: 36 38 40;
+		--color-muted: 94 96 97;
+		--color-subtle: 112 114 115;
+		--color-line: 25 26 27;
+		--color-accent: 111 47 74;
+		--color-accent-hover: 79 31 52;
+		--color-accent-label: 111 47 74;
+		--color-accent-link: 111 47 74;
+		--color-accent-link-hover: 79 31 52;
+		--color-accent-wash: 234 221 227;
+		--color-on-accent: 255 255 255;
+		--color-focus: 111 47 74;
+		--color-overlay: 25 26 27;
+		--color-writing: 85 42 62;
+		--color-on-writing: 245 245 242;
+		--color-writing-muted: 228 187 201;
+		--media-treatment: saturate(0.94) contrast(1.02);
+	}
 
-  html,
-  body {
-    @apply bg-slate-950 text-slate-100;
-  }
+	:root[data-theme="dark"] {
+		color-scheme: dark;
+		--color-canvas: 22 22 23;
+		--color-surface: 30 30 31;
+		--color-surface-raised: 41 41 43;
+		--color-ink: 242 242 239;
+		--color-body: 203 203 198;
+		--color-body-strong: 224 224 220;
+		--color-muted: 169 169 163;
+		--color-subtle: 139 139 135;
+		--color-line: 242 242 239;
+		--color-accent: 214 154 174;
+		--color-accent-hover: 241 190 207;
+		--color-accent-label: 225 173 190;
+		--color-accent-link: 225 173 190;
+		--color-accent-link-hover: 247 207 220;
+		--color-accent-wash: 61 39 49;
+		--color-on-accent: 37 19 27;
+		--color-focus: 225 173 190;
+		--color-overlay: 0 0 0;
+		--color-writing: 100 48 70;
+		--color-on-writing: 250 247 248;
+		--color-writing-muted: 244 201 215;
+		--media-treatment: saturate(0.88) contrast(1.05) brightness(0.92);
+	}
 
-  h1,
-  h2,
-  h3,
-  h4 {
-    @apply tracking-tight;
-  }
+	@media (prefers-color-scheme: dark) {
+		:root:not([data-theme]) {
+			color-scheme: dark;
+			--color-canvas: 22 22 23;
+			--color-surface: 30 30 31;
+			--color-surface-raised: 41 41 43;
+			--color-ink: 242 242 239;
+			--color-body: 203 203 198;
+			--color-body-strong: 224 224 220;
+			--color-muted: 169 169 163;
+			--color-subtle: 139 139 135;
+			--color-line: 242 242 239;
+			--color-accent: 214 154 174;
+			--color-accent-hover: 241 190 207;
+			--color-accent-label: 225 173 190;
+			--color-accent-link: 225 173 190;
+			--color-accent-link-hover: 247 207 220;
+			--color-accent-wash: 61 39 49;
+			--color-on-accent: 37 19 27;
+			--color-focus: 225 173 190;
+			--color-overlay: 0 0 0;
+			--color-writing: 100 48 70;
+			--color-on-writing: 250 247 248;
+			--color-writing-muted: 244 201 215;
+			--media-treatment: saturate(0.88) contrast(1.05) brightness(0.92);
+		}
+	}
 
-  pre code {
-    background-color: transparent !important;
-  }
+	*,
+	*::before,
+	*::after {
+		border-color: rgb(var(--color-line) / 0.18);
+	}
 
-  a {
-    @apply focus:outline-none focus:ring focus:ring-orange-500 focus:ring-offset-1 focus:ring-offset-slate-900;
-  }
+	html {
+		background: rgb(var(--color-canvas));
+		scroll-padding-top: 5rem;
+	}
+
+	body {
+		@apply min-h-screen bg-canvas font-sans text-ink;
+		overflow-x: hidden;
+		font-feature-settings: "ss01" on;
+		text-rendering: optimizeLegibility;
+	}
+
+	h1,
+	h2,
+	h3 {
+		@apply font-display;
+		text-wrap: balance;
+	}
+
+	p,
+	li {
+		text-wrap: pretty;
+	}
+
+	img {
+		display: block;
+		max-width: 100%;
+	}
+
+	pre code {
+		background-color: transparent !important;
+	}
+
+	a,
+	button,
+	summary {
+		@apply focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas;
+	}
+
+	button,
+	summary {
+		touch-action: manipulation;
+	}
+
+	::selection {
+		@apply bg-accent text-on-accent;
+	}
+}
+
+@layer components {
+	.site-shell {
+		@apply mx-auto w-full max-w-[74rem] px-5 sm:px-6 lg:px-0;
+	}
+
+	.skip-link {
+		@apply fixed left-4 top-4 z-50 -translate-y-24 bg-accent px-4 py-3 font-semibold text-on-accent transition-transform focus:translate-y-0;
+	}
+
+	.signal-label {
+		@apply text-xs font-semibold text-muted;
+	}
+
+	.button-primary,
+	.button-secondary,
+	.button-text {
+		@apply inline-flex min-h-11 items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold transition;
+	}
+
+	.button-primary {
+		@apply bg-accent text-on-accent;
+	}
+
+	.button-primary:hover {
+		@apply bg-accent-hover;
+	}
+
+	.button-secondary {
+		@apply border border-line/30 bg-transparent text-ink;
+	}
+
+	.button-secondary:hover {
+		@apply border-accent-label text-accent-link;
+	}
+
+	.button-text {
+		@apply min-h-0 px-0 py-0 text-accent-link;
+	}
+
+	.button-text:hover {
+		@apply text-accent-link-hover;
+	}
+
+	.section-heading {
+		@apply text-3xl font-semibold leading-tight tracking-[-0.035em] text-ink sm:text-4xl;
+	}
+
+	.section-intro {
+		@apply max-w-2xl text-sm leading-relaxed text-body sm:text-base;
+	}
+
+	.project-frame {
+		@apply relative overflow-hidden border border-line/15 bg-surface-raised;
+	}
+
+	.project-frame img {
+		filter: var(--media-treatment);
+	}
+
+	.route-header {
+		@apply border-b border-line/20 pb-9 pt-12 sm:pb-11 sm:pt-16;
+	}
+
+	.route-title {
+		@apply mt-4 max-w-4xl text-4xl font-semibold leading-[1.02] tracking-[-0.04em] text-ink sm:text-6xl;
+	}
+
+	.prose-theme {
+		--tw-prose-body: rgb(var(--color-body));
+		--tw-prose-headings: rgb(var(--color-ink));
+		--tw-prose-lead: rgb(var(--color-body-strong));
+		--tw-prose-links: rgb(var(--color-accent-link));
+		--tw-prose-bold: rgb(var(--color-ink));
+		--tw-prose-counters: rgb(var(--color-muted));
+		--tw-prose-bullets: rgb(var(--color-accent-label));
+		--tw-prose-hr: rgb(var(--color-line) / 0.18);
+		--tw-prose-quotes: rgb(var(--color-body-strong));
+		--tw-prose-quote-borders: rgb(var(--color-accent));
+		--tw-prose-captions: rgb(var(--color-muted));
+		--tw-prose-code: rgb(var(--color-ink));
+		--tw-prose-pre-code: rgb(var(--color-body-strong));
+		--tw-prose-pre-bg: rgb(var(--color-surface));
+		--tw-prose-th-borders: rgb(var(--color-line) / 0.24);
+		--tw-prose-td-borders: rgb(var(--color-line) / 0.14);
+	}
 }
 
 @layer utilities {
-  .reveal {
-    animation: reveal-up 420ms ease-out both;
-  }
+	.text-balance {
+		text-wrap: balance;
+	}
 
-  @keyframes reveal-up {
-    from {
-      opacity: 0;
-      transform: translateY(10px);
-    }
+	.text-pretty {
+		text-wrap: pretty;
+	}
+}
 
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
+@media (max-width: 1180px) {
+	.site-shell {
+		padding-inline: 1.5rem;
+	}
+}
+
+@media (max-width: 640px) {
+	.site-shell {
+		padding-inline: 1rem;
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
+	html {
+		scroll-behavior: auto;
+	}
 
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		scroll-behavior: auto !important;
+		transition-duration: 0.01ms !important;
+	}
 }

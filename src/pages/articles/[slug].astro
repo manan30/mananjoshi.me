@@ -1,59 +1,70 @@
 ---
-// import ReactMarkdown from 'react-markdown';
-// import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
-// import { dark } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import { marked } from "marked";
+import BaseLayout from "../../layouts/BaseLayout.astro";
 import {
 	getAllArticlesSlug,
 	getArticleBySlug,
 } from "../../services/contentful/articlesData";
+
 export async function getStaticPaths() {
 	const slugs = await getAllArticlesSlug();
 	return slugs.map(({ fields }) => ({ params: { slug: fields.slug } }));
 }
 
-import BaseLayout from "../../layouts/BaseLayout.astro";
-
 const { slug } = Astro.params as { slug: string };
 const article = await getArticleBySlug(slug);
 const content = marked.parse(article.fields.content);
+
+const formatDate = (date: string) =>
+	Intl.DateTimeFormat("en-US", {
+		dateStyle: "medium",
+	}).format(new Date(date));
 ---
 
-<BaseLayout title='Articles'>
-  <article class='mt-8'>
-    <h1
-      class='text-3xl md:text-5xl text-slate-50 mb-6 font-bold tracking-tight'
-    >
-      {article.fields.title}
-    </h1>
-    <div
-      class='flex flex-col sm:flex-row w-full mb-6 sm:items-center text-sm text-orange-100 space-y-2 sm:space-y-0'
-    >
-      <div class='flex items-center space-x-1'>
-        <p>
-          {
-            Intl.DateTimeFormat('en-US', {
-              dateStyle: 'medium'
-            }).format(new Date(article.fields.date))
-          }
-        </p>
-        <svg height='8' width='8' class='fill-current'>
-          <circle cx='4' cy='4' r='2'></circle>
-        </svg>
-        <p>{article.fields.readTime} min read</p>
+<BaseLayout title={article.fields.title}>
+  <div class='site-shell'>
+    <header class='border-b border-line/15 pb-10 pt-12 sm:pb-14 sm:pt-16'>
+      <a class='inline-flex items-center gap-2 text-sm font-medium text-muted transition hover:text-accent-link' href='/articles'>
+        <span aria-hidden='true'>←</span> All articles
+      </a>
+      <div class='mt-10 grid gap-8 lg:grid-cols-12 lg:items-end'>
+        <div class='lg:col-span-9'>
+          <p class='signal-label'>Article</p>
+          <h1 class='mt-5 max-w-5xl text-4xl font-bold leading-[0.96] tracking-[-0.04em] text-ink sm:text-6xl lg:text-7xl'>
+            {article.fields.title}
+          </h1>
+        </div>
+        <div class='border-t border-line/15 pt-4 text-xs leading-relaxed text-muted lg:col-span-3'>
+          <div class='flex justify-between gap-5'>
+            <span>Published</span>
+            <time datetime={article.fields.date}>{formatDate(article.fields.date)}</time>
+          </div>
+          <div class='mt-2 flex justify-between gap-5'>
+            <span>Reading time</span>
+            <span>{article.fields.readTime} min</span>
+          </div>
+          <div class='mt-2 flex justify-between gap-5'>
+            <span>Updated</span>
+            <time datetime={article.sys.updatedAt}>{formatDate(article.sys.updatedAt)}</time>
+          </div>
+        </div>
       </div>
-      <em class='sm:ml-auto'
-        >Last Updated On {
-          Intl.DateTimeFormat('en-US', {
-            dateStyle: 'medium'
-          }).format(new Date(article.sys.updatedAt))
-        }
-      </em>
+    </header>
+
+    <div class='grid gap-10 pt-10 sm:pt-14 lg:grid-cols-12 lg:gap-12'>
+      <aside class='min-w-0 lg:col-span-3'>
+        <div class='border-y border-line/15 py-5 lg:sticky lg:top-28'>
+          <p class='text-xs font-semibold text-muted'>About this article</p>
+          <p class='mt-3 text-sm leading-relaxed text-body'>Technical notes, implementation details, and links for further reading.</p>
+          <a class='button-text mt-5' href='mailto:mananjoshi1995@gmail.com?subject=Your article'>Discuss this article →</a>
+        </div>
+      </aside>
+
+      <article
+        class='prose prose-theme w-full min-w-0 max-w-reading text-body prose-headings:font-display prose-headings:font-bold prose-headings:tracking-[-0.025em] prose-headings:text-ink prose-h2:mt-14 prose-h2:border-t prose-h2:border-line/15 prose-h2:pt-8 prose-a:font-medium prose-a:no-underline hover:prose-a:text-accent-link-hover prose-code:rounded-[3px] prose-code:bg-surface-raised prose-code:px-1.5 prose-code:py-1 prose-code:font-mono prose-code:text-ink prose-code:before:content-none prose-code:after:content-none prose-pre:rounded-[6px] prose-pre:border prose-pre:border-line/15 prose-strong:text-ink prose-blockquote:border-l prose-blockquote:border-accent prose-blockquote:text-body-strong sm:prose-lg lg:col-span-8 lg:col-start-5'
+        set:html={content}
+      >
+      </article>
     </div>
-    <article
-      class='prose prose-orange text-slate-300 sm:prose-lg lg:prose-xl prose-headings:text-primary-light prose-headings:!my-8 prose-code:text-gray-50 prose-code:p-1 prose-code:rounded-md prose-code:bg-gray-600 prose-strong:text-primary-light prose-blockquote:text-gray-400 prose-code:font-mono'
-      set:html={content}
-    >
-    </article>
-  </article>
+  </div>
 </BaseLayout>
